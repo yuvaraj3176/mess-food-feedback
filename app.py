@@ -1,72 +1,85 @@
-from flask import Flask, render_template, redirect, url_for, request, flash
+"""
+Mess Food Feedback System — Main Application.
+Entry point for the Flask web application.
+"""
+from flask import Flask, render_template
+from flask_login import LoginManager
+from flask_mail import Mail
+from flask_socketio import SocketIO
+from config import config
 from models import db, User
-from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 
-app = Flask(__name__)
-app.config['SECRET_KEY'] = 'secret123'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
-
-db.init_app(app)
-
+# Initialize extensions
 login_manager = LoginManager()
-login_manager.init_app(app)
-login_manager.login_view = "login"
+login_manager.login_view = 'auth.login'
+login_manager.login_message = 'Please log in to access this page.'
+login_manager.login_message_category = 'info'
 
-@login_manager.user_loader
-def load_user(user_id):
-    return User.query.get(int(user_id))
+mail = Mail()
+socketio = SocketIO(async_mode='threading')
 
-# Create DB
-with app.app_context():
-    db.create_all()
 
-# ---------------- REGISTER ----------------
-@app.route('/register', methods=['GET', 'POST'])
-def register():
-    if request.method == 'POST':
-        username = request.form['username']
-        email = request.form['email']
-        password = request.form['password']
+def create_app(config_name='default'):
+    """Application factory — creates and configures the Flask app."""
+    app = Flask(__name__)
+    app.config.from_object(config[config_name])
 
-        user = User(username=username, email=email, password=password)
-        db.session.add(user)
-        db.session.commit()
+    # Initialize extensions with app
+    db.init_app(app)
+    login_manager.init_app(app)
+    mail.init_app(app)
+    socketio.init_app(app, cors_allowed_origins='*')
 
-        flash("Registration Successful!")
-        return redirect(url_for('login'))
+    # User loader for Flask-Login
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(User, int(user_id))
 
-    return render_template('register.html')
+    # Register blueprints
+    from routes.auth import auth_bp
+    from routes.feedback import feedback_bp
+    from routes.menu import menu_bp
+    from routes.dashboard import dashboard_bp
+    from routes.api import api_bp
 
-# ---------------- LOGIN ----------------
-@app.route('/login', methods=['GET', 'POST'])
-def login():
-    if request.method == 'POST':
-        email = request.form['email']
-        password = request.form['password']
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(feedback_bp, url_prefix='/feedback')
+    app.register_blueprint(menu_bp, url_prefix='/menu')
+    app.register_blueprint(dashboard_bp, url_prefix='/dashboard')
+    app.register_blueprint(api_bp, url_prefix='/api')
 
-        user = User.query.filter_by(email=email, password=password).first()
+    # Home route
+    @app.route('/')
+    def index():
+        return render_template('index.html')
 
-        if user:
-            login_user(user)
-            return redirect(url_for('dashboard'))
-        else:
-            flash("Invalid credentials")
+    # Error handlers
+    @app.errorhandler(404)
+    def not_found(e):
+        return render_template('base.html', error_code=404,
+                               error_message='Page not found'), 404
 
-    return render_template('login.html')
+    @app.errorhandler(500)
+    def server_error(e):
+        return render_template('base.html', error_code=500,
+                               error_message='Internal server error'), 500
 
-# ---------------- DASHBOARD ----------------
-@app.route('/dashboard')
-@login_required
-def dashboard():
-    return f"Welcome {current_user.username}! (Dashboard coming soon)"
+    # Create database tables
+    with app.app_context():
+        db.create_all()
 
-# ---------------- LOGOUT ----------------
-@app.route('/logout')
-@login_required
-def logout():
-    logout_user()
-    return redirect(url_for('login'))
+    return app
 
-# ---------------- RUN ----------------
-if __name__ == "__main__":
-    app.run(debug=True)
+
+# Create app instance
+app = create_app('development')
+
+if __name__ == '__main__':
+    print('\n🍽️  Mess Food Feedback System')
+    print('=' * 40)
+    print('🌐 Server running at: http://localhost:5000')
+    print('📊 Dashboard: http://localhost:5000/dashboard')
+    print('🔌 SocketIO enabled for real-time updates')
+    print('📧 Email mode: Console (demo)')
+    print('=' * 40 + '\n')
+    socketio.run(app, debug=True, host='0.0.0.0', port=5000)

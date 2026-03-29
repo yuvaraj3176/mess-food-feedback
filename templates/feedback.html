@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}{% if edit_feedback %}Edit Feedback{% else %}Rate Food{% endif %} — MessFeed{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-star-fill"></i> {% if edit_feedback %}Edit Feedback{% else %}Rate Today's Food{% endif %}</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                <li class="breadcrumb-item active">{% if edit_feedback %}Edit{% else %}Rate Food{% endif %}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container pb-5">
+    {% if edit_feedback %}
+    <!-- Edit Feedback Form -->
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="glass-card" id="edit-feedback-card">
+                <h4 class="mb-3">
+                    <i class="bi bi-pencil"></i> Edit: {{ edit_feedback.menu_item.name }}
+                    <span class="meal-badge {{ edit_feedback.menu_item.meal_type }}">{{ edit_feedback.menu_item.meal_type }}</span>
+                </h4>
+                <form method="POST" action="{{ url_for('feedback.edit_feedback', feedback_id=edit_feedback.id) }}">
+                    <div class="mb-3 text-center">
+                        <label class="form-label fw-semibold">Your Rating</label>
+                        <div class="star-rating" id="edit-star-rating">
+                            {% for i in range(5, 0, -1) %}
+                            <input type="radio" name="rating" id="star-{{ i }}" value="{{ i }}"
+                                   {% if edit_feedback.rating == i %}checked{% endif %} required>
+                            <label for="star-{{ i }}" title="{{ i }} star{{ 's' if i > 1 }}">★</label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="comment" class="form-label fw-semibold">Comment</label>
+                        <textarea class="form-control" id="comment" name="comment" rows="3"
+                                  placeholder="Share details about the food...">{{ edit_feedback.comment }}</textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-gradient" id="update-feedback-btn">
+                            <i class="bi bi-check-lg"></i> Update Feedback
+                        </button>
+                        <a href="{{ url_for('feedback.my_feedback') }}" class="btn btn-gradient-outline">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Submit New Feedback -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            {% if today_items %}
+            <div class="section-title mb-4">
+                <h3>📅 Today's Menu ({{ today }})</h3>
+                <p class="text-muted">Select a food item and give your rating</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('feedback.submit_feedback') }}" id="feedback-form">
+                <div class="row g-3 mb-4">
+                    {% for item in today_items %}
+                    <div class="col-md-6">
+                        <div class="feedback-card" style="cursor: pointer;"
+                             onclick="selectItem({{ item.id }}, '{{ item.name }}')">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <input type="radio" name="menu_item_id" value="{{ item.id }}"
+                                           id="item-{{ item.id }}" class="d-none" required>
+                                    <label for="item-{{ item.id }}" class="fw-bold mb-1" style="cursor: pointer;">
+                                        {{ item.name }}
+                                    </label>
+                                    <p class="text-muted small mb-1">{{ item.description or 'No description' }}</p>
+                                </div>
+                                <span class="meal-badge {{ item.meal_type }}">{{ item.meal_type }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <div>
+                                    {% set avg = item.average_rating() %}
+                                    {% for i in range(1, 6) %}
+                                    <i class="bi bi-star{% if i <= avg %}-fill{% endif %} stars-display {% if i > avg %}star-empty{% endif %}"></i>
+                                    {% endfor %}
+                                    <small class="text-muted ms-1">({{ item.total_reviews() }} reviews)</small>
+                                </div>
+                                <i class="bi bi-check-circle text-success d-none item-check" id="check-{{ item.id }}"></i>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Rating Selection -->
+                <div class="glass-card mb-4" id="rating-section">
+                    <h5 class="mb-3 text-center">
+                        <span id="selected-item-name">Select a food item above</span>
+                    </h5>
+                    <div class="text-center">
+                        <label class="form-label fw-semibold">Your Rating</label>
+                        <div class="star-rating" id="submit-star-rating">
+                            {% for i in range(5, 0, -1) %}
+                            <input type="radio" name="rating" id="star-{{ i }}" value="{{ i }}" required>
+                            <label for="star-{{ i }}" title="{{ i }} star{{ 's' if i > 1 }}">★</label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="comment" class="form-label fw-semibold">Comment (Optional)</label>
+                        <textarea class="form-control" id="comment" name="comment" rows="3"
+                                  placeholder="e.g., Rice was well cooked, but dal was too salty..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-gradient w-100" id="submit-feedback-btn">
+                        <i class="bi bi-send"></i> Submit Feedback
+                    </button>
+                </div>
+            </form>
+
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                <h4>No menu items for today</h4>
+                <p>The mess menu for today hasn't been added yet. Check back later!</p>
+                <a href="{{ url_for('menu.view_menu') }}" class="btn btn-gradient">
+                    <i class="bi bi-card-list"></i> View Full Menu
+                </a>
+            </div>
+            {% endif %}
+
+            {% if other_items %}
+            <details class="mt-4">
+                <summary class="fw-semibold text-muted" style="cursor: pointer;">
+                    <i class="bi bi-calendar-week"></i> Rate items from other days ({{ other_items|length }} items)
+                </summary>
+                <div class="row g-3 mt-2">
+                    {% for item in other_items %}
+                    <div class="col-md-6">
+                        <div class="feedback-card" style="cursor: pointer;"
+                             onclick="selectItem({{ item.id }}, '{{ item.name }}')">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <input type="radio" name="menu_item_id" value="{{ item.id }}"
+                                           id="item-{{ item.id }}" class="d-none" form="feedback-form">
+                                    <label for="item-{{ item.id }}" class="fw-bold mb-1" style="cursor: pointer;">
+                                        {{ item.name }}
+                                    </label>
+                                    <p class="text-muted small mb-0">{{ item.day_of_week }} · {{ item.meal_type }}</p>
+                                </div>
+                                <span class="meal-badge {{ item.meal_type }}">{{ item.meal_type }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </details>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectItem(itemId, itemName) {
+    // Uncheck all, check selected
+    document.querySelectorAll('input[name="menu_item_id"]').forEach(r => r.checked = false);
+    document.getElementById('item-' + itemId).checked = true;
+
+    // Update visual selection
+    document.querySelectorAll('.item-check').forEach(c => c.classList.add('d-none'));
+    const checkEl = document.getElementById('check-' + itemId);
+    if (checkEl) checkEl.classList.remove('d-none');
+
+    // Update selected name
+    document.getElementById('selected-item-name').textContent = 'Rate: ' + itemName;
+
+    // Highlight the card
+    document.querySelectorAll('.feedback-card').forEach(c => c.style.borderColor = '');
+    event.currentTarget.style.borderColor = '#FF6B35';
+
+    // Scroll to rating
+    document.getElementById('rating-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+</script>
+{% endblock %}

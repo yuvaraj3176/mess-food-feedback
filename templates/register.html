@@ -1,19 +1,70 @@
-<!DOCTYPE html>
-<html>
+{% extends "base.html" %}
 
-<head>
-    <title>Register</title>
-</head>
+{% block title %}Register — MessFeed{% endblock %}
 
-<body>
-    <h2>Register</h2>
-    <form method="POST">
-        <input type="text" name="username" placeholder="Username" required><br><br>
-        <input type="email" name="email" placeholder="Email" required><br><br>
-        <input type="password" name="password" placeholder="Password" required><br><br>
-        <button type="submit">Register</button>
-    </form>
-    <a href="/login">Already have account? Login</a>
-</body>
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card" id="register-card">
+        <div class="auth-header">
+            <div class="auth-icon">👤</div>
+            <h2>Create Account</h2>
+            <p>Join MessFeed to start rating your mess food</p>
+        </div>
 
-</html>
+        <form method="POST" action="{{ url_for('auth.register') }}" class="needs-validation" novalidate id="register-form">
+            <div class="form-floating mb-3">
+                <input type="text" class="form-control" id="full_name" name="full_name"
+                       placeholder="Full Name" value="{{ full_name|default('') }}" required minlength="2">
+                <label for="full_name"><i class="bi bi-person"></i> Full Name</label>
+            </div>
+
+            <div class="form-floating mb-3">
+                <input type="text" class="form-control" id="username" name="username"
+                       placeholder="Username" value="{{ username|default('') }}" required minlength="3">
+                <label for="username"><i class="bi bi-at"></i> Username</label>
+            </div>
+
+            <div class="form-floating mb-3">
+                <input type="email" class="form-control" id="email" name="email"
+                       placeholder="Email" value="{{ email|default('') }}" required>
+                <label for="email"><i class="bi bi-envelope"></i> College Email</label>
+            </div>
+
+            <div class="mb-3">
+                <label for="hostel" class="form-label small text-muted"><i class="bi bi-building"></i> Hostel / Block</label>
+                <select class="form-select" id="hostel" name="hostel">
+                    <option value="">Select your hostel...</option>
+                    <option value="Hostel A" {% if hostel|default('') == 'Hostel A' %}selected{% endif %}>Hostel A</option>
+                    <option value="Hostel B" {% if hostel|default('') == 'Hostel B' %}selected{% endif %}>Hostel B</option>
+                    <option value="Hostel C" {% if hostel|default('') == 'Hostel C' %}selected{% endif %}>Hostel C</option>
+                    <option value="Hostel D" {% if hostel|default('') == 'Hostel D' %}selected{% endif %}>Hostel D</option>
+                    <option value="Day Scholar" {% if hostel|default('') == 'Day Scholar' %}selected{% endif %}>Day Scholar</option>
+                </select>
+            </div>
+
+            <div class="form-floating mb-3">
+                <input type="password" class="form-control" id="password" name="password"
+                       placeholder="Password" required minlength="6">
+                <label for="password"><i class="bi bi-lock"></i> Password</label>
+            </div>
+
+            <div class="form-floating mb-3">
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password"
+                       placeholder="Confirm Password" required minlength="6">
+                <label for="confirm_password"><i class="bi bi-lock-fill"></i> Confirm Password</label>
+            </div>
+
+            <button type="submit" class="btn btn-gradient w-100 py-2 mb-3" id="register-btn">
+                <i class="bi bi-person-plus"></i> Create Account
+            </button>
+
+            <div class="text-center">
+                <p class="text-muted mb-0">
+                    Already have an account?
+                    <a href="{{ url_for('auth.login') }}" class="fw-semibold">Login here</a>
+                </p>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

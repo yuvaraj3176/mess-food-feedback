@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Weekly Menu — MessFeed{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-card-list"></i> Weekly Mess Menu</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                <li class="breadcrumb-item active">Menu</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <!-- Filter Options -->
+    <div class="glass-card mb-4" id="menu-filters">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small text-muted">Filter by Day</label>
+                <select name="day" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Days</option>
+                    {% for day in days %}
+                    <option value="{{ day }}" {% if selected_day == day %}selected{% endif %}>{{ day }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small text-muted">Filter by Meal</label>
+                <select name="meal" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Meals</option>
+                    {% for meal in meal_types %}
+                    <option value="{{ meal }}" {% if selected_meal == meal %}selected{% endif %}>{{ meal | capitalize }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ url_for('menu.view_menu') }}" class="btn btn-gradient-outline w-100">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reset Filters
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Menu by Day -->
+    {% set has_items = false %}
+    {% for day, items in menu_by_day.items() %}
+    {% if items %}
+    {% set has_items = true %}
+    <div class="mb-4 animate-on-scroll">
+        <h4 class="fw-bold mb-3">
+            <i class="bi bi-calendar-day"></i> {{ day }}
+            <small class="text-muted">({{ items|length }} items)</small>
+        </h4>
+        <div class="row g-3">
+            {% for item in items %}
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card text-start h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="mb-0">{{ item.name }}</h5>
+                        <span class="meal-badge {{ item.meal_type }}">{{ item.meal_type }}</span>
+                    </div>
+                    {% if item.description %}
+                    <p class="text-muted small mb-2">{{ item.description }}</p>
+                    {% endif %}
+                    <div class="mt-auto">
+                        {% set avg = item.average_rating() %}
+                        {% for i in range(1, 6) %}
+                        <i class="bi bi-star{% if i <= avg %}-fill{% endif %} stars-display {% if i > avg %}star-empty{% endif %}"></i>
+                        {% endfor %}
+                        <span class="ms-1 small fw-semibold">{{ avg }}/5</span>
+                        <small class="text-muted">({{ item.total_reviews() }})</small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    {% if not has_items %}
+    <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <h4>No menu items found</h4>
+        <p>{% if selected_day or selected_meal %}Try changing the filters{% else %}The menu hasn't been set up yet{% endif %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

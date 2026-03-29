@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — MessFeed{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-container { position: relative; height: 300px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-graph-up"></i> Live Dashboard</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                        <li class="breadcrumb-item active">Dashboard</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="live-indicator" id="live-status">
+                <span class="live-dot"></span> LIVE
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-container">
+    <div class="container">
+        <!-- Low Rating Alerts -->
+        {% for item in low_items %}
+        {% if item.avg_rating <= 2.5 %}
+        <div class="low-rating-alert" id="alert-{{ loop.index }}">
+            <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.3rem;"></i>
+            <div>
+                <strong>Low Rating Alert!</strong>
+                <span>"{{ item.name }}" has an average rating of {{ "%.1f"|format(item.avg_rating) }}/5
+                ({{ item.review_count }} reviews)</span>
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+
+        <!-- Stats Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Total Users</div>
+                            <div class="stat-value" id="stat-users">{{ total_users }}</div>
+                        </div>
+                        <div class="stat-icon orange"><i class="bi bi-people-fill"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Total Reviews</div>
+                            <div class="stat-value" id="stat-reviews">{{ total_feedbacks }}</div>
+                        </div>
+                        <div class="stat-icon green"><i class="bi bi-chat-dots-fill"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Avg Rating</div>
+                            <div class="stat-value" id="stat-avg">{{ avg_rating }}</div>
+                        </div>
+                        <div class="stat-icon gold"><i class="bi bi-star-fill"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Menu Items</div>
+                            <div class="stat-value" id="stat-items">{{ total_menu_items }}</div>
+                        </div>
+                        <div class="stat-icon blue"><i class="bi bi-card-list"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="row g-4 mb-4">
+            <!-- Rating Distribution (Bar Chart) -->
+            <div class="col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title"><i class="bi bi-bar-chart-fill"></i> Rating Distribution</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="ratingDistChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meal Type Averages (Pie/Doughnut Chart) -->
+            <div class="col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title"><i class="bi bi-pie-chart-fill"></i> Ratings by Meal Type</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="mealTypeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="row g-4 mb-4">
+            <!-- Day-wise Average (Line Chart) -->
+            <div class="col-lg-8">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title"><i class="bi bi-graph-up-arrow"></i> Average Rating by Day</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="dayChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Rated Items -->
+            <div class="col-lg-4">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title"><i class="bi bi-trophy-fill"></i> Top Rated Items</span>
+                    </div>
+                    {% if top_items %}
+                    <div class="list-group list-group-flush">
+                        {% for item in top_items %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 border-0">
+                            <div>
+                                <span class="fw-semibold">{{ item.name }}</span>
+                                <br>
+                                <small class="text-muted">{{ item.review_count }} reviews</small>
+                            </div>
+                            <span class="badge bg-warning text-dark rounded-pill px-3 py-2">
+                                ⭐ {{ "%.1f"|format(item.avg_rating) }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-emoji-neutral" style="font-size: 2rem;"></i>
+                        <p class="mt-2 small">No ratings yet</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Feedback -->
+        <div class="row">
+            <div class="col-12">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title"><i class="bi bi-clock-history"></i> Recent Feedback</span>
+                        <a href="{{ url_for('feedback.submit_feedback') }}" class="btn btn-sm btn-gradient-outline">
+                            <i class="bi bi-plus"></i> Add Rating
+                        </a>
+                    </div>
+                    {% if recent_feedbacks %}
+                    <div class="row g-3">
+                        {% for fb in recent_feedbacks %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="feedback-card">
+                                <div class="feedback-header">
+                                    <div class="feedback-user">
+                                        <div class="user-avatar">{{ fb.user.full_name[0] | upper }}</div>
+                                        <div>
+                                            <strong class="small">{{ fb.user.username }}</strong>
+                                            <div class="feedback-meta">{{ fb.created_at.strftime('%d %b, %I:%M %p') }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold small">{{ fb.menu_item.name }}</span>
+                                    <span>
+                                        {% for i in range(1, 6) %}
+                                        <i class="bi bi-star{% if i <= fb.rating %}-fill{% endif %} stars-display {% if i > fb.rating %}star-empty{% endif %}" style="font-size: 0.85rem;"></i>
+                                        {% endfor %}
+                                    </span>
+                                </div>
+                                {% if fb.comment %}
+                                <p class="text-muted small mt-1 mb-0">{{ fb.comment[:80] }}{% if fb.comment|length > 80 %}...{% endif %}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <p>No feedback submitted yet. Be the first! 🎉</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<!-- Socket.IO CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<!-- Dashboard JS -->
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+
+<script>
+    // Pass server data to dashboard.js
+    const dashboardData = {
+        ratingDistribution: {{ rating_distribution | tojson }},
+        mealRatings: {{ meal_ratings | tojson }},
+        dayData: {{ day_data | tojson }}
+    };
+
+    // Initialize charts after DOM is ready
+    document.addEventListener('DOMContentLoaded', function() {
+        initDashboardCharts(dashboardData);
+        initSocketIO();
+    });
+</script>
+{% endblock %}
